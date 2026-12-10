@@ -170,3 +170,42 @@ export function registerWidgetResources(server: McpServer): void {
     }));
   }
 }
+
+/**
+ * Environment switch for the MCP Apps widgets.
+ *
+ * `RIS_WIDGETS=off` (also `false`, `0`, `no`) serves the plain tools: no widget
+ * resources, no `_meta.ui` on any tool, and no `ris_dokument_abschnitt`, which
+ * exists only to feed the viewer. Meant for hosts that render the widgets but
+ * ask the user to confirm every call the viewer issues itself (Open WebUI) —
+ * there the viewer turns reading a long document into a stream of dialogs.
+ * Unset or any other value keeps the widgets on.
+ */
+export const WIDGETS_ENV = 'RIS_WIDGETS';
+
+const WIDGETS_OFF_VALUES: ReadonlySet<string> = new Set(['off', 'false', '0', 'no']);
+
+/** Whether the widgets are enabled according to `env[RIS_WIDGETS]`. */
+export function widgetsEnabledFromEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env[WIDGETS_ENV];
+  if (raw === undefined) return true;
+  return !WIDGETS_OFF_VALUES.has(raw.trim().toLowerCase());
+}
+
+/**
+ * Removes every widget key from a tool's `_meta`: `ui`, the legacy flat
+ * `ui/resourceUri` that `registerAppTool` mirrors, and ChatGPT's `openai/*`
+ * keys. Returns `undefined` when nothing else remains, so the tool carries no
+ * empty `_meta`.
+ */
+export function stripWidgetMeta(
+  meta: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (meta === undefined) return undefined;
+  const rest = Object.fromEntries(
+    Object.entries(meta).filter(
+      ([key]) => key !== 'ui' && key !== 'ui/resourceUri' && !key.startsWith('openai/'),
+    ),
+  );
+  return Object.keys(rest).length > 0 ? rest : undefined;
+}

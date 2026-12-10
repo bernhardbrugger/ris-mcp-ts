@@ -186,6 +186,10 @@ Hosts that support the MCP Apps extension render the hits as an interactive list
   <em>The expanded detail view, light theme — metadata, the three actions, and pagination</em>
 </p>
 
+### Turning the widgets off
+
+Some hosts render the widgets but ask the user to confirm every call a widget makes on its own — Open WebUI does this, so scrolling through a long document in the viewer becomes a stream of confirmation dialogs. Start the server with `RIS_WIDGETS=off` (also accepted: `false`, `0`, `no`) to serve the plain tools instead: no widget resources, no `_meta.ui` on any tool, and no `ris_dokument_abschnitt`, which only exists to feed the viewer. The other 12 tools and their text output are unchanged. Library users pass `widgets: false` to `registerRisTools()`; the option wins over the environment variable.
+
 ### Example Prompts
 
 RIS is a German-language database, so these work best in German. Each of these lands on a different tool:

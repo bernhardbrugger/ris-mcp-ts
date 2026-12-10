@@ -7,7 +7,9 @@
  *   (shared cache, global rate limit),
  * - `wrapHandler`: a wrapper around each tool handler (auth context, quota),
  * - `documentCache`: the cache `ris_dokument` fills and `ris_dokument_abschnitt`
- *   pages through (share one across per-request servers in stateless hosting).
+ *   pages through (share one across per-request servers in stateless hosting),
+ * - `widgets`: `false` serves the plain tools without MCP Apps widgets
+ *   (default: the `RIS_WIDGETS` environment variable, see `widgets.ts`).
  *
  * Every successful result carries the CC BY 4.0 attribution and every tool
  * description the legal notice (see `attribution.ts`); every caught failure
@@ -21,6 +23,7 @@ import { ATTRIBUTION, ATTRIBUTION_BLOCK, LEGAL_NOTICE } from './attribution.js';
 import { createDocumentCache, type DocumentCache } from './document-cache.js';
 import { runWithFetch, type FetchLike } from './fetch-context.js';
 import { registerToolsOn } from './tools/index.js';
+import { stripWidgetMeta, widgetsEnabledFromEnv } from './widgets.js';
 
 export {
   ATTRIBUTION,
@@ -62,6 +65,8 @@ export interface RisToolOptions {
   fetch?: FetchLike;
   wrapHandler?: (toolName: string, handler: ToolHandler) => ToolHandler;
   documentCache?: DocumentCache;
+  /** `false` registers no widget resources, no `_meta.ui` and no `ris_dokument_abschnitt`. */
+  widgets?: boolean;
 }
 
 interface ToolConfig {
@@ -106,6 +111,7 @@ export function withAttribution(
 
 /** Registers all RIS tools and their widget resources on `server`. */
 export function registerRisTools(server: McpServer, options: RisToolOptions = {}): void {
+  const widgets = options.widgets ?? widgetsEnabledFromEnv();
   const register = server.registerTool.bind(server) as (
     name: string,
     config: ToolConfig,
@@ -123,9 +129,15 @@ export function registerRisTools(server: McpServer, options: RisToolOptions = {}
         const description = config.description
           ? `${config.description}\n\n${LEGAL_NOTICE}`
           : LEGAL_NOTICE;
-        return register(name, { ...config, description }, wrapped);
+        const next: ToolConfig = { ...config, description };
+        if (!widgets) {
+          const meta = stripWidgetMeta(config._meta as Record<string, unknown> | undefined);
+          if (meta === undefined) delete next._meta;
+          else next._meta = meta;
+        }
+        return register(name, next, wrapped);
       };
     },
   });
-  registerToolsOn(proxy, options.documentCache ?? createDocumentCache());
+  registerToolsOn(proxy, options.documentCache ?? createDocumentCache(), widgets);
 }

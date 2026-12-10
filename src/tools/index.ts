@@ -37,9 +37,18 @@ export function registerAllTools(server: McpServer): void {
   registerRisTools(server);
 }
 
-/** Registers the tools on `server` with `documentCache`; `library.ts` passes its proxy. */
-export function registerToolsOn(server: McpServer, documentCache: DocumentCache): void {
-  registerWidgetResources(server);
+/**
+ * Registers the tools on `server` with `documentCache`; `library.ts` passes its proxy.
+ *
+ * With `widgets: false` neither the widget resources nor `ris_dokument_abschnitt`
+ * are registered — the chunk tool only exists to feed the viewer.
+ */
+export function registerToolsOn(
+  server: McpServer,
+  documentCache: DocumentCache,
+  widgets = true,
+): void {
+  if (widgets) registerWidgetResources(server);
 
   registerBundesrechtTool(server);
   registerLandesrechtTool(server);
@@ -48,7 +57,7 @@ export function registerToolsOn(server: McpServer, documentCache: DocumentCache)
   registerLandesgesetzblattTool(server);
   registerRegierungsvorlagenTool(server);
   registerDokumentTool(server, documentCache);
-  registerDokumentAbschnittTool(server, documentCache);
+  if (widgets) registerDokumentAbschnittTool(server, documentCache);
   registerBezirkeTool(server);
   registerGemeindenTool(server);
   registerSonstigeTool(server);
